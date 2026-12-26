@@ -1,5 +1,9 @@
 # 镜像构建与发布
 
+[中文](./BUILD.md) | [English](./BUILD.en.md)
+
+部署步骤见[使用指南](./README.md)，容器和存储布局见[架构说明](./ARCHITECTURE.md)。
+
 默认公开镜像为 `yagnh1368/deepseek-harness:1.1.0`。它包含 DSH 0.3.0-rc.4、账户网关、用户工作区启动器、Our Free Model 3.2.7、文件管理插件 1.3.1、pnpm 10.34.10 和 Bun 1.5.0。Caddy 独立部署。
 
 ## 下载源码并验证

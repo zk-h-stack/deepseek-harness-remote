@@ -1,5 +1,9 @@
 # 日常维护和升级
 
+[中文](./OPERATIONS.md) | [English](./OPERATIONS.en.md)
+
+首次部署见[部署指南](./README.md)，请求分流和存储隔离见[架构说明](./ARCHITECTURE.md)。
+
 ## 当前服务器
 
 应用目录 `/usr/local/apps/deepseek-harness`，统一入口 `https://39.98.47.217/`。独立 Caddy 主配置为 `/usr/local/soft/caddy/Caddyfile`，应用片段为同目录的 `deepseek-harness.caddy`。

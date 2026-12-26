@@ -1,10 +1,63 @@
 # DeepSeek Harness Remote
 
+[中文](./README.md) | [English](./README.en.md)
+
 在 Linux 服务器上运行 DeepSeek Harness，用户通过同一个 HTTPS 网址登录，每个账号拥有独立的文件、会话、模型设置和插件环境。
 
 **1.1.0 已把账户中心、Our Free Model 和文件管理插件集成到镜像。** 新用户第一次进入工作区时会从镜像离线初始化插件，无需复制源码或再执行插件安装命令。Caddy 仍由你单独部署。
 
 镜像：`yagnh1368/deepseek-harness:1.1.0`，支持 Linux AMD64 和 ARM64。
+
+## 架构概览
+
+所有用户通过同一个 HTTPS 地址访问，账户网关根据登录会话把请求转发到各自的工作区。每个用户的工作区容器、网络和数据卷独立。
+
+```mermaid
+flowchart TB
+    browser["浏览器<br/>用户 A / 用户 B / 管理员"]
+    subgraph host["Linux 服务器"]
+        caddy["独立 Caddy<br/>HTTPS 入口"]
+        gateway["账户网关容器<br/>登录、账户管理、按会话分流"]
+        accounts[("账户数据<br/>SQLite + 网关配置")]
+        engine["Docker Engine"]
+        subgraph user_a["用户 A 的独立环境"]
+            work_a["DSH 工作区容器<br/>OFM + 文件管理插件"]
+            data_a[("用户 A 数据卷<br/>文件、会话、个人配置")]
+        end
+        subgraph user_b["用户 B 的独立环境"]
+            work_b["DSH 工作区容器<br/>OFM + 文件管理插件"]
+            data_b[("用户 B 数据卷<br/>文件、会话、个人配置")]
+        end
+    end
+    models["外部模型渠道 / API"]
+    browser -->|HTTPS| caddy
+    caddy -->|HTTP / WebSocket| gateway
+    gateway --> accounts
+    gateway -->|用户 A 请求| work_a
+    gateway -->|用户 B 请求| work_b
+    gateway -.->|Docker socket 管理| engine
+    engine -.->|创建、启动、停止| work_a
+    engine -.->|创建、启动、停止| work_b
+    work_a --> data_a
+    work_b --> data_b
+    work_a -->|模型调用| models
+    work_b -->|模型调用| models
+    classDef entry fill:#eaf2ff,stroke:#4277c2,color:#17365c
+    classDef account fill:#f2edff,stroke:#8064b2,color:#38265a
+    classDef userA fill:#eaf7f0,stroke:#478f6a,color:#214c35
+    classDef userB fill:#fff4e5,stroke:#bd873c,color:#654719
+    style host fill:#f8fafc,stroke:#cbd5e1
+    style user_a fill:#f0fdf4,stroke:#86a88e
+    style user_b fill:#fffbeb,stroke:#c3a56e
+    class browser,caddy,models entry
+    class gateway,accounts,engine account
+    class work_a,data_a userA
+    class work_b,data_b userB
+```
+
+实线表示请求转发或数据访问，虚线表示容器管理。账户网关和用户工作区使用同一个 `yagnh1368/deepseek-harness:1.1.0` 镜像，分别以 `gateway` 和 `workspace` 模式运行；Caddy 独立部署。只有账户网关挂载 Docker socket，用户工作区不挂载它。
+
+组件职责、登录流程、端口和持久化边界见[架构说明](./ARCHITECTURE.md)。首次部署按下面步骤操作，已有服务升级请看[维护指南](./OPERATIONS.md)。
 
 ## 1. 准备服务器
 
