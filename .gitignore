@@ -1,0 +1,10 @@
+node_modules/
+state/
+compose.json
+Caddyfile
+deepseek-harness-images.tar
+dsh.caddy
+gateway.compose.json
+compose.next.json
+dsh.next.caddy
+backups/
