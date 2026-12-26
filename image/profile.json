@@ -1,0 +1,18 @@
+{
+  "name": "dsh-profile-web",
+  "private": true,
+  "dependencies": {
+    "@ebony-vinyl/dsh-our-free-model": "3.2.7",
+    "dsh-better-workspace-file-manager": "1.3.1"
+  },
+  "dsh": {
+    "profile": {
+      "bundles": [
+        "@deepseek-ai/dsh-base",
+        "@deepseek-ai/dsh-web-app",
+        "@ebony-vinyl/dsh-our-free-model",
+        "dsh-better-workspace-file-manager"
+      ]
+    }
+  }
+}

@@ -8,3 +8,5 @@ gateway.compose.json
 compose.next.json
 dsh.next.caddy
 backups/
+.env
+.env.*

@@ -1,182 +1,77 @@
-# DeepSeek Harness 镜像构建与发布指南
+# 镜像构建与发布
 
-需要修改源码、自己打包镜像、上传 Docker Hub 或离线部署时使用本文。直接使用已发布镜像的用户，请按[新手部署指南](./README.md)操作。
+默认公开镜像为 `yagnh1368/deepseek-harness:1.1.0`。它包含 DSH 0.3.0-rc.4、账户网关、用户工作区启动器、Our Free Model 3.2.7、文件管理插件 1.3.1、pnpm 10.34.10 和 Bun 1.5.0。Caddy 独立部署。
 
-本文中的构建机是你打包镜像的电脑，服务器是最终运行应用的 Linux 主机。两者都需要可用的 Docker，跨架构和双架构构建还需要 Buildx。
-
-## 先区分三个文件包
-
-| 文件 | 内容 | 如何使用 |
-|---|---|---|
-| `deepseek-harness-remote.tar.gz` | Dockerfile、应用源码、管理文件和文档 | `tar -xzf` 解压，用来构建镜像 |
-| `deepseek-harness-deploy.tar.gz` | 管理脚本、gateway 账户中心源码和文档 | `tar -xzf` 解压，用来部署已准备好的镜像 |
-| `deepseek-harness-images.tar` | `./dsh.sh save` 导出的 Docker 镜像 | `docker load` 导入目标 Docker 主机 |
-
-下面每一节是一种操作路径，按目的选择。运行 `build` 后可直接部署或导出，运行 `--push` 后由服务器拉取已发布版本。
-
-## 在当前架构上构建镜像
-
-**在构建机上**打开完整源码包所在目录，执行以下命令。
+## 下载源码并验证
 
 ```sh
-tar -xzf deepseek-harness-remote.tar.gz
-cd remote
-chmod +x dsh.sh
-docker info
-./dsh.sh build
+git clone https://github.com/zk-h-stack/deepseek-harness-remote.git
+cd deepseek-harness-remote
+node --test gateway/*-test.mjs image/*-test.mjs
 ```
 
-如果已经位于含 Dockerfile 的源码目录，从 `chmod` 开始即可。脚本默认执行的构建命令如下。
+测试需要 Node.js 26.14，覆盖账号权限、CSRF、邀请、初始化、迁移、用户容器恢复和插件 profile 隔离。真实 Docker、Caddy、WebSocket 与插件界面还需进行集成验证。
+
+## 构建当前架构
 
 ```sh
-docker build -t yagnh1368/deepseek-harness:1.0.0 .
+docker build -t yagnh1368/deepseek-harness:1.1.0 .
 ```
 
-首次构建需要访问 Docker Hub 和 npm。构建会在本机使用上述名称保存镜像，不会自动上传。已经拉取过同名版本时，构建结果会替换本机这个标签指向的镜像。
+构建需要访问 Docker Hub 和 npm。主程序依赖锁在 `package-lock.json`，插件锁在 `image/pnpm-lock.yaml`。镜像构建时下载插件，工作区首次启动直接复制镜像模板，不需要联网安装插件。
 
-检查结果。
+检查工具与插件版本：
 
 ```sh
-docker image ls yagnh1368/deepseek-harness:1.0.0
-docker run --rm --network none yagnh1368/deepseek-harness:1.0.0 \
-  node -p 'process.arch + " " + require("/opt/dsh/node_modules/@deepseek-ai/dsh/package.json").version'
+docker run --rm --network none yagnh1368/deepseek-harness:1.1.0 node --version
+docker run --rm --network none yagnh1368/deepseek-harness:1.1.0 pnpm --version
+docker run --rm --network none yagnh1368/deepseek-harness:1.1.0 bun --version
+docker run --rm --network none yagnh1368/deepseek-harness:1.1.0 cat /opt/dsh/default-profile/package.json
 ```
 
-最后一条输出应类似 `arm64 0.3.0-rc.4` 或 `x64 0.3.0-rc.4`。在同一主机上部署时，继续新手指南的第 4 步即可，无需再拉取镜像。
-
-## Mac 上构建 Linux AMD64 镜像
-
-先在目标服务器执行 `uname -m`。`x86_64` 对应 `linux/amd64`，`aarch64` 或 `arm64` 对应 `linux/arm64`。Apple Silicon Mac 默认构建 ARM64，给 x86 服务器打包时应明确指定 AMD64。
-
-**在构建机的源码目录执行**以下命令，用它替代上一节的 `./dsh.sh build`。
+在 Apple Silicon 上给 x86 服务器构建时明确指定架构：
 
 ```sh
-docker buildx inspect --bootstrap
-docker buildx build --platform linux/amd64 --load \
-  -t yagnh1368/deepseek-harness:1.0.0 .
-docker image inspect yagnh1368/deepseek-harness:1.0.0 \
-  --format '{{.Os}}/{{.Architecture}}'
+docker buildx build --platform linux/amd64 --load -t yagnh1368/deepseek-harness:1.1.0 .
 ```
 
-最后应显示 `linux/amd64`。构建器的 Platforms 需要包含目标架构，跨架构构建需要对应模拟器或原生构建节点。`--load` 将构建结果放入本机镜像库，供后续导出使用。
+使用 Colima 时先启动对应环境，再使用相同 Docker context 完成构建、检查和导出。跨架构需要模拟器或对应原生构建节点。
 
-如果使用本工作区之前创建的 Colima 环境，先执行以下命令。使用 Docker Desktop 的电脑无需这两条命令。
+## 发布到 Docker Hub
 
-```sh
-colima start -p dsh
-export DOCKER_CONTEXT=colima-dsh
-```
-
-构建、检查和导出应使用相同 Docker 上下文。
-
-## 将镜像打包并传到服务器
-
-### 在构建机导出
-
-先准备好符合服务器架构的镜像，可以使用前文的构建结果，也可以直接拉取已发布版本。下面是拉取 x86 版本后导出的示例。已有构建结果时跳过 `docker pull`。
-
-**在构建机的 `remote` 目录执行**以下命令。将 SSH 账号 `deploy` 和 `SERVER_IP` 替换成自己的。
+已有镜像版本不要随意覆盖。发布自己的版本时，将示例仓库、标签及部署配置中的 `DSH_IMAGE` 改为你有写权限的名称。默认版本同时出现在 Dockerfile、compose.yaml、dsh.sh、gateway/init.mjs、gateway/migrate.mjs 和 gateway/upgrade.mjs 中，发布前保持一致。
 
 ```sh
-docker pull --platform linux/amd64 yagnh1368/deepseek-harness:1.0.0
-./dsh.sh save
-ls -lh deepseek-harness-images.tar
-ssh deploy@SERVER_IP 'mkdir -p ~/dsh/remote'
-scp deepseek-harness-images.tar deepseek-harness-deploy.tar.gz deploy@SERVER_IP:~/
-```
-
-导出命令等价于 `docker image save -o deepseek-harness-images.tar yagnh1368/deepseek-harness:1.0.0`。镜像归档可能包含本机已保存的多个架构。它不包含账号文件、用户数据卷或 Caddy。
-
-### 在服务器导入并启动
-
-**在服务器终端执行**以下命令。
-
-```sh
-mkdir -p ~/dsh
-tar -xzf ~/deepseek-harness-deploy.tar.gz -C ~/dsh
-cd ~/dsh/remote
-mv ~/deepseek-harness-images.tar .
-chmod +x dsh.sh
-./dsh.sh load
-docker image ls yagnh1368/deepseek-harness:1.0.0
-```
-
-`load` 等价于 `docker image load -i deepseek-harness-images.tar`。看到 `Loaded image` 并能在镜像列表中找到版本后，继续[新手指南](./README.md)的第 4 步创建用户，第 5 步接入独立 Caddy，第 6 步登录。
-
-导入镜像可以省去下载应用，公网证书签发和云端模型调用仍需要联网。迁移已有用户还需按[维护指南](./OPERATIONS.md)单独备份和恢复账号文件及数据卷。
-
-## 使用自己的镜像名称或版本
-
-默认的 `dsh.sh`、`manage.mjs` 和 `gateway/migrate.mjs` 都使用 `yagnh1368/deepseek-harness:1.0.0`。
-
-如果你要发布自己的修改，请选一个有写权限的仓库和未使用的版本号。例如 `yourname/deepseek-harness:1.0.1` 中，`yourname` 需要替换成自己的 Docker Hub 用户名或组织名，`1.0.1` 只是示例。
-
-先在源码目录修改这三个文件中的镜像名称，使它们保持一致。
-
-| 文件 | 修改的位置 |
-|---|---|
-| `dsh.sh` | 文件开头的 `image=...` |
-| `manage.mjs` | 生成服务配置时的 `image: '...'` |
-| `gateway/migrate.mjs` | 统一网关配置中的 `image: '...'` |
-
-然后再构建或发布。当前管理脚本实际运行部署目录中的 `manage.mjs`，因此交付时需要同时提供配套的 `dsh.sh` 和 `manage.mjs`。1.0.0 已发布镜像内的旧管理文件不用于当前部署流程。
-
-## 构建双架构镜像并发布到 Docker Hub
-
-先在 Docker Hub 创建目标仓库。**在构建机的源码目录执行**以下命令，并将 `IMAGE` 的值换成与管理文件一致的名称。
-
-```sh
-IMAGE=yourname/deepseek-harness:1.0.1
 docker login
-docker buildx version
-docker buildx inspect --bootstrap
 docker buildx build --platform linux/amd64,linux/arm64 \
-  --tag "$IMAGE" --push .
-docker buildx imagetools inspect "$IMAGE"
+  --tag yagnh1368/deepseek-harness:1.1.0 --push .
+docker buildx imagetools inspect yagnh1368/deepseek-harness:1.1.0
 ```
 
-看到推送完成后，检查清单同时包含 `linux/amd64` 和 `linux/arm64`。如果当前构建器不支持多平台导出，可创建专用构建器再重试。
+检查清单同时包含 AMD64 和 ARM64。构建器不支持多架构导出时，使用 `docker buildx create --name dsh-builder --driver docker-container --use` 创建构建器，再运行 `docker buildx inspect --bootstrap`。
+
+## 离线导入服务器
+
+在能访问仓库的电脑上，为目标服务器拉取对应架构并导出：
 
 ```sh
-docker buildx create --name dsh-builder --driver docker-container --use
-docker buildx inspect --bootstrap
+docker pull --platform linux/amd64 yagnh1368/deepseek-harness:1.1.0
+docker image save -o deepseek-harness-images.tar yagnh1368/deepseek-harness:1.1.0
+scp deepseek-harness-images.tar compose.yaml deploy@SERVER_IP:~/
 ```
 
-如果已有同名构建器，用 `docker buildx use dsh-builder` 选择它即可。跨架构构建仍需要相应模拟器或原生节点。
-
-`--push` 直接上传到仓库，不保证生成可供 `./dsh.sh save` 使用的本地镜像。如果只发布一个架构，可在准备好上述 `IMAGE` 变量后执行 `docker build -t "$IMAGE" .` 和 `docker push "$IMAGE"`。
-
-发布前确认版本号，避免覆盖已发布的 `1.0.0`。发布完成后，交付配套管理文件。**在服务器上**拉取实际发布的版本，进入应用目录后按新手流程创建用户或按维护指南升级。
+服务器上导入：
 
 ```sh
-docker pull yourname/deepseek-harness:1.0.1
+docker image load -i ~/deepseek-harness-images.tar
 ```
 
-私有仓库需先在服务器执行 `docker login`。源码修改和镜像构建都不会自动更新远程用户正在运行的服务。
+首次部署从 [README 第 3 步](./README.md)继续；已有服务按[升级步骤](./OPERATIONS.md)处理。运行程序和内置插件不需要联网安装，模型调用、插件在线更新及公网证书签发仍需要对应网络。
 
-## 构建内容与开发验证
+## 交付文件与安全边界
 
-Dockerfile 使用 Node.js 基础镜像和 `package-lock.json` 安装锁定依赖，复制应用文件，再以非 root 用户运行。`.dockerignore` 限制了构建内容，账号文件、聊天记录、模型密钥和本地 `node_modules` 不随镜像发布。Caddy 独立部署。
+`deepseek-harness-deploy.tar.gz` 包含 Compose、可选管理脚本和文档；`deepseek-harness-remote.tar.gz` 还包含 Dockerfile、网关和插件初始化源码，用于构建。镜像归档由 `docker save` 单独生成，不在源码包中。
 
-新增用户或修改密码无需重新构建镜像。修改应用源码后需要构建新版本，再按[维护指南](./OPERATIONS.md)更新服务。
+`.dockerignore` 只允许构建所需文件。账号数据库、模型密钥、工作区文件、证书私钥、本地 node_modules 和 note.txt 不进入镜像。插件模板来自公开 npm 包，保留插件随包提供的许可证文件，不使用管理员现有 profile 作为模板。
 
-开发验证需要 Node.js 26.14 和 Caddy 2。**在源码目录执行**以下命令。
-
-```sh
-npm ci
-node smoke.mjs
-```
-
-Caddy 不在 PATH 时可以执行 `CADDY=/path/to/caddy node smoke.mjs`。测试使用临时主目录、回环端口 19390–19393 和 19443、本地证书和两个 DSH Web 进程，覆盖错误密码、正常登录、跨账号访问、WebSocket、退出和账号配置。它不验证外部 DNS、公网证书或真实模型调用。
-
-## 统一账户中心的交付方式
-
-账户中心代码在部署包的 `gateway/` 目录，通过只读挂载运行在现有 1.0.0 镜像的 Node.js 中。只拉取镜像不足以启用新版账户中心，必须同时上传配套部署包。更新 `gateway/` 代码后执行 `docker compose -f gateway.compose.json restart gateway`；若修改了后端 `runtime.mjs`，还需在任务结束后重启相应用户容器。账户中心代码不要求重新发布 1.0.0 镜像。
-
-验证账户数据库与 HTTP 账号流程：
-
-```sh
-node --test gateway/*-test.mjs
-```
-
-原来的 `smoke.mjs` 测试针对旧版每用户登录服务；新版部署还应验证真实 Docker 用户容器、统一 Caddy 入口和 WebSocket。
+镜像默认运行 `gateway`。入口支持 `workspace`、`init`、`recover` 和显式命令（如 `node ...`）。源码位于 `/opt/dsh/gateway`，默认插件模板位于 `/opt/dsh/default-profile`。持久数据位于独立挂载的 `/gateway-state` 与各用户的 `/home/node`，镜像更新不替代数据备份。

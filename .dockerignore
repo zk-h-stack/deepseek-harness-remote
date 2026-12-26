@@ -4,3 +4,14 @@
 !server.mjs
 !login.html
 !manage.mjs
+!gateway/
+!gateway/*.mjs
+!gateway/portal.html
+!gateway/portal.js
+!gateway/portal.css
+!image/
+!image/bootstrap.mjs
+!image/entrypoint.sh
+!image/profile.json
+!image/pnpm-lock.yaml
+!image/remote.patch.yml

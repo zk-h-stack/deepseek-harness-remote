@@ -1,3 +1,4 @@
+import {bootstrapProfile} from '../image/bootstrap.mjs'
 import {spawn} from 'node:child_process'
 import {createServer,get} from 'node:http'
 import {networkInterfaces} from 'node:os'
@@ -5,12 +6,14 @@ import {createInterface} from 'node:readline'
 import {mkdirSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {timingSafeEqual} from 'node:crypto'
+process.umask(0o077)
+if(process.env.DSH_BUNDLED_PLUGINS!=='0'){const result=bootstrapProfile(process.env.DSH_HOME??process.env.HOME+'/.dsh');if(result.added.length)console.log('Bundled plugins ready: '+result.added.join(', '))}
 const host=Object.values(networkInterfaces()).flat().find(i=>i.family==='IPv4'&&!i.internal)?.address
 if(!host||!process.env.BRIDGE_SECRET||!process.env.DOMAIN)throw Error('Gateway runtime configuration missing')
 const root=process.env.HOME+'/workspace';mkdirSync(root,{recursive:true,mode:0o700});process.umask(0o077)
 const env={...process.env};delete env.BRIDGE_SECRET;delete env.PASSWORD_HASH
 const cli=process.env.DSH_CLI??'/opt/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js'
-const child=spawn(process.execPath,[cli,'web','--no-open','--host',host,'--port','3080','--trusted-host',process.env.DOMAIN,'--public-url','https://'+process.env.DOMAIN+'/'],{env,cwd:root,stdio:['ignore','pipe','pipe']})
+const child=spawn(process.execPath,[cli,'web','--patch','/opt/dsh/image/remote.patch.yml','--no-open','--host',host,'--port','3080','--trusted-host',process.env.DOMAIN,'--public-url','https://'+process.env.DOMAIN+'/'],{env,cwd:root,stdio:['ignore','pipe','pipe']})
 let launchToken
 for(const input of [child.stdout,child.stderr])createInterface({input}).on('line',line=>{
  const prefix='dsh web: https://'+process.env.DOMAIN+'/?token='

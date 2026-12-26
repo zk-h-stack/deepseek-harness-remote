@@ -4,6 +4,7 @@ import {pipeline} from 'node:stream/promises'
 import {Store,token,digest,hashPassword,verifyPassword,checkUsername as validateUsername,checkPassword as validatePassword,publicUser} from './store.mjs'
 import {Runtime} from './docker.mjs'
 const config=JSON.parse(readFileSync(process.env.GATEWAY_CONFIG??'/gateway-state/config.json','utf8'))
+if(process.env.DSH_IMAGE)config.image=process.env.DSH_IMAGE
 const origin=new URL(config.origin).origin
 if(!origin.startsWith('https://')&&!config.testing)throw Error('HTTPS origin required')
 process.umask(0o077)

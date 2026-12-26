@@ -76,7 +76,7 @@ for (const [account, hash] of Object.entries(data.users)) {
   const port = data.ports[account]
   console.log(fqdn + '  应用 127.0.0.1:' + port + '  登录 127.0.0.1:' + (port + 1))
   compose.services[service] = {
-    image: 'yagnh1368/deepseek-harness:1.0.0', pull_policy: 'never', restart: 'unless-stopped', init: true,
+    image: 'yagnh1368/deepseek-harness:1.1.0', pull_policy: 'never', restart: 'unless-stopped', init: true,
     environment: { ACCOUNT: account, DOMAIN: fqdn, PASSWORD_HASH: hash,
       PATH: '/home/node/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin' },
     ports: ['127.0.0.1:' + port + ':3080', '127.0.0.1:' + (port + 1) + ':3081'],

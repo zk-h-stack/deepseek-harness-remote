@@ -1,0 +1,26 @@
+name: dsh-account
+services:
+  gateway:
+    image: ${DSH_IMAGE:-yagnh1368/deepseek-harness:1.1.0}
+    container_name: dsh-account-gateway
+    command: [gateway]
+    user: "${DSH_UID:-1000}:${DSH_GID:-1000}"
+    group_add:
+      - "${DOCKER_GID:?请先配置 .env 中的 DOCKER_GID}"
+    restart: unless-stopped
+    init: true
+    ports:
+      - "127.0.0.1:13090:8090"
+    volumes:
+      - ./state/gateway:/gateway-state
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      DSH_IMAGE: ${DSH_IMAGE:-yagnh1368/deepseek-harness:1.1.0}
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    pids_limit: 128
+    networks: [frontend]
+networks:
+  frontend:
+    name: dsh-account-frontend

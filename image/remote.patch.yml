@@ -1,0 +1,5 @@
+# Container hosts do not have xdg-user-dir. Keep first-use workspaces in the user's volume.
+- id: workspace-controller
+  name: '@deepseek-ai/dsh-api-workspace-controller'
+  config:
+    documentsDirectory: /home/node/workspace

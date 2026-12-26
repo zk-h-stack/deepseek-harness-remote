@@ -14,8 +14,8 @@ const firstAdmin=enabled.includes('admin')?'admin':enabled[0]
 const baseUser=original.services['dsh-'+firstAdmin]
 const authority=legacy.domain?.includes(':')?'['+legacy.domain+']':legacy.domain??baseUser?.environment?.DOMAIN
 if(!authority)throw Error('Legacy public address missing')
-const config={origin:'https://'+authority,image:'yagnh1368/deepseek-harness:1.0.0',hostRoot,dummyHash:await hashPassword(token()),gatewayContainer:'dsh-account-gateway'}
-const gateway={name:'dsh-account',services:{gateway:{image:config.image,pull_policy:'never',container_name:config.gatewayContainer,command:['node','/gateway/main.mjs'],user:String(process.getuid())+':'+String(process.getgid()),group_add:[dockerGid],restart:'unless-stopped',init:true,ports:['127.0.0.1:13090:8090'],volumes:['./gateway:/gateway:ro','./state/gateway:/gateway-state','/var/run/docker.sock:/var/run/docker.sock'],environment:{GATEWAY_CONFIG:'/gateway-state/config.json',GATEWAY_DB:'/gateway-state/accounts.sqlite'},cap_drop:['ALL'],security_opt:['no-new-privileges:true'],mem_limit:'256m',pids_limit:128,networks:['frontend']}},networks:{frontend:{name:'dsh-account-frontend'}}}
+const config={origin:'https://'+authority,image:'yagnh1368/deepseek-harness:1.1.0',hostRoot,dummyHash:await hashPassword(token()),gatewayContainer:'dsh-account-gateway'}
+const gateway={name:'dsh-account',services:{gateway:{image:config.image,pull_policy:'never',container_name:config.gatewayContainer,command:['gateway'],user:String(process.getuid())+':'+String(process.getgid()),group_add:[dockerGid],restart:'unless-stopped',init:true,ports:['127.0.0.1:13090:8090'],volumes:['./state/gateway:/gateway-state','/var/run/docker.sock:/var/run/docker.sock'],environment:{GATEWAY_CONFIG:'/gateway-state/config.json',GATEWAY_DB:'/gateway-state/accounts.sqlite'},cap_drop:['ALL'],security_opt:['no-new-privileges:true'],mem_limit:'256m',pids_limit:128,networks:['frontend']}},networks:{frontend:{name:'dsh-account-frontend'}}}
 for(const username of enabled){
  const service=original.services['dsh-'+username];if(!service)throw Error('Legacy service missing for '+username)
  const net=service.networks[0],networkName=original.networks[net]?.name??(original.name??'dsh-remote')+'_'+net
@@ -23,10 +23,11 @@ for(const username of enabled){
  const volumeName=original.volumes[volume]?.name??(original.name??'dsh-remote')+'_'+volume
  const containerName=service.container_name??(original.name??'dsh-remote')+'-dsh-'+username+'-1'
  const user=store.add({username,passwordHash:legacy.users[username],role:username===firstAdmin?'admin':'user',containerName,volumeName,networkName,legacy:1})
- service.command=['node','/gateway/runtime.mjs']
+ service.image=config.image
+ service.command=['workspace']
  delete service.environment.PASSWORD_HASH
  service.ports=[]
- service.volumes=service.volumes.filter(v=>!v.endsWith(':/gateway/runtime.mjs:ro'));service.volumes.push('./gateway/runtime.mjs:/gateway/runtime.mjs:ro')
+ service.volumes=service.volumes.filter(v=>!v.endsWith(':/gateway/runtime.mjs:ro'))
  service.environment.DOMAIN=authority;service.environment.BRIDGE_SECRET=user.bridgeSecret
  gateway.networks[net]={external:true,name:networkName};gateway.services.gateway.networks.push(net)
 }

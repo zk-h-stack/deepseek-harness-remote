@@ -1,9 +1,11 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
-image=yagnh1368/deepseek-harness:1.0.0
+image=${DSH_IMAGE:-yagnh1368/deepseek-harness:1.1.0}
+gateway_compose=compose.yaml
+if [ -f gateway.compose.json ]; then gateway_compose=gateway.compose.json; fi
 gateway_cli() {
-    docker compose -f gateway.compose.json exec -T gateway node /gateway/cli.mjs "$@"
+    docker compose -f "$gateway_compose" exec -T gateway node /opt/dsh/gateway/cli.mjs "$@"
 }
 if [ -f state/gateway/accounts.sqlite ]; then
     case "${1:-}" in
@@ -11,7 +13,7 @@ if [ -f state/gateway/accounts.sqlite ]; then
         echo "已启用统一账户中心，请在网页右下角‘账户’管理。管理员无法登录时使用 ./dsh.sh recover admin" >&2
         exit 2 ;;
       up)
-        docker compose -f gateway.compose.json up -d --no-build
+        docker compose -f "$gateway_compose" up -d --no-build
         gateway_cli start-legacy
         exit ;;
       recover)
@@ -21,20 +23,27 @@ if [ -f state/gateway/accounts.sqlite ]; then
         gateway_cli list
         exit ;;
       files)
-        container=$(gateway_cli container "${2:-}")
-        docker start "$container" >/dev/null
-        docker exec "$container" sh -c 'export PATH=/home/node/.local/bin:$PATH; command -v pnpm >/dev/null || npm install --global --prefix /home/node/.local pnpm@10.34.10'
-        docker exec -e PATH=/home/node/.local/bin:/usr/local/bin:/usr/bin:/bin "$container" node /opt/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js plugin --profile web add dsh-better-workspace-file-manager@1.3.1
-        docker restart "$container" >/dev/null
+        echo "1.1.0 已内置文件管理插件；用户进入工作区时会自动初始化。"
         exit ;;
     esac
 fi
 case "${1:-}" in
+  init)
+    site=${2:?请指定 HTTPS 地址，例如 ./dsh.sh init https://dsh.example.com}
+    mkdir -p state/gateway
+    docker run --rm --network none --user "$(id -u):$(id -g)" \
+      --mount "type=bind,src=$PWD/state/gateway,dst=/gateway-state" \
+      "$image" init "$site" "${3:-admin}"
+    if [ ! -f .env ]; then
+      printf 'DSH_UID=%s\nDSH_GID=%s\nDOCKER_GID=%s\n' "$(id -u)" "$(id -g)" "$(stat -c %g /var/run/docker.sock)" > .env
+      chmod 600 .env
+    fi
+    ;;
   gateway-init)
     docker_gid=$(stat -c %g /var/run/docker.sock)
     docker run --rm --network none --user "$(id -u):$(id -g)" \
       --mount "type=bind,src=$PWD,dst=/config" -e DSH_CONFIG_DIR=/config \
-      "$image" node /config/gateway/migrate.mjs "$PWD" "$docker_gid"
+      "$image" node /opt/dsh/gateway/migrate.mjs "$PWD" "$docker_gid"
     echo "迁移配置已暂存，请按 OPERATIONS.md 中的迁移步骤验证并切换。"
     ;;
   build)

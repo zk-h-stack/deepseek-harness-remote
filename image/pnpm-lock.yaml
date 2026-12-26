@@ -1,0 +1,60 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: false
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .:
+    dependencies:
+      '@ebony-vinyl/dsh-our-free-model':
+        specifier: 3.2.7
+        version: 3.2.7(@deepseek-ai/schemastery@3.20.1)
+      dsh-better-workspace-file-manager:
+        specifier: 1.3.1
+        version: 1.3.1
+
+packages:
+
+  '@deepseek-ai/cosmokit@1.10.1':
+    resolution: {integrity: sha512-Bt+qKeTm3T+07KAgycJ4CovtSOBeb3XVxqDGa6tKj/UR7qaw2qFeXvGEzdfziQ2pBNSEO21myoREMI6Yy4XyxA==}
+
+  '@deepseek-ai/schemastery@3.20.1':
+    resolution: {integrity: sha512-VO/7ZNkNYFUgyZu/ncJBvBmSI6K9WIdUbPByaFxHHANPS+89XTOYBNffU3MWJv6V9ZT0LfmaQDHzW8G8zrxZOQ==}
+
+  '@ebony-vinyl/dsh-our-free-model@3.2.7':
+    resolution: {integrity: sha512-Qk1KhwBz6F3WHCPUzFJn8280K18bhxo49crawm7aUmrY3GL0Z/NfmvG6zyh9YfAOK9F/CAPmxTIoZIICi64ZNw==}
+    engines: {node: ^22.19.0 || >=24.0.0}
+    peerDependencies:
+      '@deepseek-ai/cordis': ^4.0.2
+      '@deepseek-ai/dsh-commands': ^0.1.2-rc.1 || ^0.1.7-rc.2 || ^0.2.0-rc.1 || ^0.2.1-rc.1 || ^0.2.2-rc.1 || ^0.3.0-rc.1 || ^0.4.0-alpha.1
+      '@deepseek-ai/dsh-credentials': ^0.1.2-rc.1 || ^0.1.7-rc.2 || ^0.2.0-rc.1 || ^0.2.1-rc.1 || ^0.2.2-rc.1 || ^0.3.0-rc.1 || ^0.4.0-alpha.1
+      '@deepseek-ai/dsh-llm': ^0.1.2-rc.1 || ^0.1.7-rc.2 || ^0.2.0-rc.1 || ^0.2.1-rc.1 || ^0.2.2-rc.1 || ^0.3.0-rc.1 || ^0.4.0-alpha.1
+      '@deepseek-ai/schemastery': ^3.18.4
+
+  '@standard-schema/spec@1.1.0':
+    resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
+
+  dsh-better-workspace-file-manager@1.3.1:
+    resolution: {integrity: sha512-6KJZ6yjAZ9g39J5pj0GVee8bOuOPiNR7uElM80F9nAPRvQPtCeX9Ia5tt4B1p3dhGaqZXc6KlQozNGDlOf+kvQ==}
+    engines: {dsh: '>=0.3.0-rc.2'}
+
+snapshots:
+
+  '@deepseek-ai/cosmokit@1.10.1': {}
+
+  '@deepseek-ai/schemastery@3.20.1':
+    dependencies:
+      '@deepseek-ai/cosmokit': 1.10.1
+      '@standard-schema/spec': 1.1.0
+
+  '@ebony-vinyl/dsh-our-free-model@3.2.7(@deepseek-ai/schemastery@3.20.1)':
+    dependencies:
+      '@deepseek-ai/schemastery': 3.20.1
+
+  '@standard-schema/spec@1.1.0': {}
+
+  dsh-better-workspace-file-manager@1.3.1:
+    dependencies:
+      '@deepseek-ai/schemastery': 3.20.1
