@@ -76,6 +76,8 @@ docker image load -i ~/deepseek-harness-images.tar
 
 `deepseek-harness-deploy.tar.gz` 包含 Compose、可选管理脚本和文档；`deepseek-harness-remote.tar.gz` 还包含 Dockerfile、网关和插件初始化源码，用于构建。镜像归档由 `docker save` 单独生成，不在源码包中。
 
-`.dockerignore` 只允许构建所需文件。账号数据库、模型密钥、工作区文件、证书私钥、本地 node_modules 和 note.txt 不进入镜像。插件模板来自公开 npm 包，保留插件随包提供的许可证文件，不使用管理员现有 profile 作为模板。
+`.dockerignore` 只允许构建所需文件。账号数据库、模型密钥、工作区文件、证书私钥、本地 node_modules 和连接凭据不进入镜像。插件模板来自公开 npm 包，保留插件随包提供的许可证文件，不使用管理员现有 profile 作为模板。
 
 镜像默认运行 `gateway`。入口支持 `workspace`、`init`、`recover` 和显式命令（如 `node ...`）。源码位于 `/opt/dsh/gateway`，默认插件模板位于 `/opt/dsh/default-profile`。持久数据位于独立挂载的 `/gateway-state` 与各用户的 `/home/node`，镜像更新不替代数据备份。
+
+公开文档和代码示例使用 `example.com` 等示例域名，以及 RFC 5737 保留的文档地址（如 `203.0.113.10`）。实际服务器地址、SSH 登录信息和个人部署记录应保存在仓库之外。项目公开的 GitHub 仓库和 Docker Hub 镜像地址用于获取发行内容，保留为可直接使用的链接。

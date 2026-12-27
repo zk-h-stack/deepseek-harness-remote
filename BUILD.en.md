@@ -76,6 +76,8 @@ For a new installation, continue from [README step 3](./README.en.md#3-initializ
 
 `deepseek-harness-deploy.tar.gz` contains Compose configuration, optional management helpers, and documentation. `deepseek-harness-remote.tar.gz` also contains the Dockerfile, gateway, and plugin initialization source for building an image. Exported images are generated separately with `docker save`; they are not part of the source archive.
 
-`.dockerignore` allows only files needed for the build. Account databases, model credentials, workspaces, certificate private keys, local node_modules, and note.txt are excluded. The plugin template uses public npm packages and retains their included license files. It is not copied from an administrator's personal profile.
+`.dockerignore` allows only files needed for the build. Account databases, model credentials, workspaces, certificate private keys, local node_modules, and connection credentials are excluded. The plugin template uses public npm packages and retains their included license files. It is not copied from an administrator's personal profile.
 
 The default image mode is `gateway`. The entrypoint also supports `workspace`, `init`, `recover`, and explicit commands such as `node ...`. Source code lives at `/opt/dsh/gateway`, and the clean default plugin template is at `/opt/dsh/default-profile`. Persistent data is mounted separately at `/gateway-state` and each user's `/home/node`; an image update does not replace a data backup.
+
+Public documentation and code examples use example domains such as `example.com` and RFC 5737 documentation addresses such as `203.0.113.10`. Keep real server addresses, SSH credentials, and personal deployment records outside the repository. The project's public GitHub and Docker Hub URLs remain usable release references.

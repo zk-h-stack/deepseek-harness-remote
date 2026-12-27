@@ -4,11 +4,18 @@
 
 首次部署见[部署指南](./README.md)，请求分流和存储隔离见[架构说明](./ARCHITECTURE.md)。
 
-## 当前服务器
+## 示例约定
 
-应用目录 `/usr/local/apps/deepseek-harness`，统一入口 `https://39.98.47.217/`。独立 Caddy 主配置为 `/usr/local/soft/caddy/Caddyfile`，应用片段为同目录的 `deepseek-harness.caddy`。
+本文使用以下通用示例，请按自己的部署替换：
 
-管理员 `admin` 的原密码保留。原始凭据记录在 `state/initial-login.txt`，修改密码后该记录不会自动更新。不要将凭据或 `state/` 加入公开仓库或部署包。
+| 配置项 | 示例 |
+|---|---|
+| 公共访问地址 | `https://dsh.example.com` |
+| 只有 IP 的访问地址 | `https://203.0.113.10`，文档专用示例地址 |
+| 应用安装目录 | `/usr/local/apps/deepseek-harness` |
+| Caddy 主配置 | `/etc/caddy/Caddyfile` |
+
+`admin` 是初始化命令中的示例管理员名，以实际创建的账号为准。新安装的初始凭据保存在 `state/gateway/initial-login.txt`；旧版部署可能使用 `state/initial-login.txt`。修改密码后，初始凭据记录不会自动更新。真实地址、账号凭据、部署记录和 `state/` 不应加入公开仓库或部署包。
 
 ## 网页管理
 

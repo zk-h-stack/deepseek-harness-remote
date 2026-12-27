@@ -10,3 +10,6 @@ dsh.next.caddy
 backups/
 .env
 .env.*
+# Local connection notes and private deployment records
+/note*.txt
+/deployment/

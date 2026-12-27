@@ -140,30 +140,30 @@ dsh.example.com {
 With only an IP address:
 
 ```caddyfile
-https://39.98.47.217 {
+https://203.0.113.10 {
   tls internal
   reverse_proxy 127.0.0.1:13090
 }
 ```
 
-Replace the example domain or IP with your own. It must match the address used in step 3.
+`203.0.113.10` is reserved for documentation; it is not a live service address. Replace the example domain or IP with your own. It must match the address used in step 3.
 
-IP-only deployments use Caddy's internal CA. Install and trust that Caddy instance's root certificate on each client device to avoid browser trust errors. Distribute the root certificate through a trusted channel; do not distribute the CA private key. With older Caddy versions, if IP clients without SNI cannot complete the TLS handshake, add `default_sni YOUR_IP` inside the main configuration's existing global options block. Do not add a second global block.
+IP-only deployments use Caddy's internal CA. Install and trust that Caddy instance's root certificate on each client device to avoid browser trust errors. Distribute the root certificate through a trusted channel; do not distribute the CA private key. If an IP client does not send SNI and the TLS handshake fails, add `default_sni YOUR_IP` inside the main configuration's existing global options block. Do not add a second global block.
 
-If your main configuration is `/usr/local/soft/caddy/Caddyfile`, you can save the application site as `/usr/local/soft/caddy/deepseek-harness.caddy`. Add this import once, outside all site blocks:
+The following example uses Caddy's default main configuration, `/etc/caddy/Caddyfile`. Save the application site as `/etc/caddy/deepseek-harness.caddy` and add this import once, outside all site blocks:
 
 ```caddyfile
-import /usr/local/soft/caddy/deepseek-harness.caddy
+import /etc/caddy/deepseek-harness.caddy
 ```
 
 Validate and reload:
 
 ```sh
-sudo caddy validate --config /usr/local/soft/caddy/Caddyfile
+sudo caddy validate --config /etc/caddy/Caddyfile
 sudo systemctl reload caddy
 ```
 
-Ensure the systemd service actually uses that main configuration. If it uses `/etc/caddy/Caddyfile`, adjust the path accordingly. If Caddy runs in Docker on Linux, `network_mode: host` allows `127.0.0.1:13090` to reach the host. In the default bridge network, that address refers to the Caddy container itself.
+If you use a custom configuration directory, update the systemd `ExecStart` and `ExecReload` settings so startup, validation, and reload use the same Caddyfile. If Caddy runs in Docker on Linux, `network_mode: host` allows `127.0.0.1:13090` to reach the host. In the default bridge network, that address refers to the Caddy container itself.
 
 ## 6. Sign in and start using the service
 

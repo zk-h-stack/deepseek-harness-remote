@@ -4,7 +4,7 @@ import {Store,hashPassword,token,checkUsername} from './store.mjs'
 
 export async function initialize({origin,username='admin',directory='/gateway-state',image=process.env.DSH_IMAGE??'yagnh1368/deepseek-harness:1.1.0'}){
  const url=new URL(origin)
- if(url.protocol!=='https:'||url.username||url.password||url.pathname!=='/'||url.search||url.hash)throw Error('请输入 HTTPS 站点地址，例如 https://dsh.example.com 或 https://39.98.47.217')
+ if(url.protocol!=='https:'||url.username||url.password||url.pathname!=='/'||url.search||url.hash)throw Error('请输入 HTTPS 站点地址，例如 https://dsh.example.com 或 https://203.0.113.10')
  checkUsername(username);process.umask(0o077)
  mkdirSync(directory,{recursive:true,mode:0o700})
  const config=directory+'/config.json',db=directory+'/accounts.sqlite'

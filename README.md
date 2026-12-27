@@ -140,30 +140,30 @@ dsh.example.com {
 只有 IP：
 
 ```caddyfile
-https://39.98.47.217 {
+https://203.0.113.10 {
   tls internal
   reverse_proxy 127.0.0.1:13090
 }
 ```
 
-把示例域名或 IP 换成你的实际地址，必须与第 3 步初始化的地址一致。
+`203.0.113.10` 是文档专用示例地址，不是可访问的服务地址。请把示例域名或 IP 换成你自己的实际地址，必须与第 3 步初始化的地址一致。
 
-IP 模式使用 Caddy 内部 CA，每台访问设备需要信任这台 Caddy 的根证书，浏览器才不会提示证书不受信任。通过可信渠道分发根证书，不要分发 CA 私钥。旧版 Caddy 遇到 IP 客户端无 SNI 握手失败时，可在主配置已有的全局块中加入 `default_sni 你的IP`，不要创建重复的全局块。
+IP 模式使用 Caddy 内部 CA，每台访问设备需要信任这台 Caddy 的根证书，浏览器才不会提示证书不受信任。通过可信渠道分发根证书，不要分发 CA 私钥。如果 IP 客户端未发送 SNI 且 TLS 握手失败，可在主配置已有的全局块中加入 `default_sni 你的IP`，不要创建重复的全局块。
 
-如果 Caddy 主配置位于 `/usr/local/soft/caddy/Caddyfile`，可以把站点另存为 `/usr/local/soft/caddy/deepseek-harness.caddy`，并在主配置的站点大括号之外添加一次：
+以下以 Caddy 默认主配置 `/etc/caddy/Caddyfile` 为例。可以把应用站点另存为 `/etc/caddy/deepseek-harness.caddy`，并在主配置的站点大括号之外添加一次：
 
 ```caddyfile
-import /usr/local/soft/caddy/deepseek-harness.caddy
+import /etc/caddy/deepseek-harness.caddy
 ```
 
 验证并重载：
 
 ```sh
-sudo caddy validate --config /usr/local/soft/caddy/Caddyfile
+sudo caddy validate --config /etc/caddy/Caddyfile
 sudo systemctl reload caddy
 ```
 
-请确认 systemd 的 Caddy 服务确实使用该主配置。若你的 Caddy 使用 `/etc/caddy/Caddyfile`，请改用实际路径。如果独立 Caddy 运行在 Docker 中，Linux 可使用 `network_mode: host`，让 `127.0.0.1:13090` 指向宿主机。
+如果使用自定义配置目录，请同步调整 systemd 的 `ExecStart` 和 `ExecReload`，让启动、配置校验和重载使用同一份 Caddyfile。如果独立 Caddy 运行在 Docker 中，Linux 可使用 `network_mode: host`，让 `127.0.0.1:13090` 指向宿主机。
 
 ## 6. 登录和使用
 

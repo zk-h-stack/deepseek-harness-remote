@@ -4,11 +4,18 @@
 
 See [Deployment](./README.en.md) for a new installation and [Architecture](./ARCHITECTURE.en.md) for routing, isolation, and storage boundaries.
 
-## Current deployment
+## Example conventions
 
-The existing deployment uses `/usr/local/apps/deepseek-harness` and `https://39.98.47.217/`. Its separate Caddy instance reads `/usr/local/soft/caddy/Caddyfile`, which imports `deepseek-harness.caddy` from the same directory. Replace these values when maintaining another server.
+Replace the following generic examples with your own deployment settings:
 
-The original `admin` password is preserved during upgrades. The original credentials are recorded in `state/initial-login.txt`; that file is not updated when the password changes. A fresh 1.1.0 installation instead saves its initial credentials in `state/gateway/initial-login.txt`. Do not include credentials or `state/` in a public repository or deployment archive.
+| Setting | Example |
+|---|---|
+| Public address | `https://dsh.example.com` |
+| IP-only address | `https://203.0.113.10`, reserved for documentation |
+| Application directory | `/usr/local/apps/deepseek-harness` |
+| Main Caddy configuration | `/etc/caddy/Caddyfile` |
+
+`admin` is the example administrator name in the initialization command; use the account you actually created. A new installation saves initial credentials in `state/gateway/initial-login.txt`; older deployments may use `state/initial-login.txt`. These records are not updated when the password changes. Do not include real deployment addresses, credentials, deployment records, or `state/` in a public repository or deployment archive.
 
 ## Manage accounts in the browser
 
