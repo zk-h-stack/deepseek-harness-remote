@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs'
 import {pipeline} from 'node:stream/promises'
 import {Store,token,digest,hashPassword,verifyPassword,checkUsername as validateUsername,checkPassword as validatePassword,publicUser} from './store.mjs'
 import {Runtime} from './docker.mjs'
+import {MobileApi} from './mobile/api.mjs'
 const config=JSON.parse(readFileSync(process.env.GATEWAY_CONFIG??'/gateway-state/config.json','utf8'))
 if(process.env.DSH_IMAGE)config.image=process.env.DSH_IMAGE
 const origin=new URL(config.origin).origin
@@ -26,7 +27,8 @@ function issue(req,res,user,remember){const result=store.createSession(user,reme
 const clearCookie=res=>res.setHeader('Set-Cookie',name+'=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0')
 function ip(req){return String(req.headers['x-forwarded-for']??req.socket.remoteAddress).split(',').at(-1).trim()}
 function closeSession(id){cache.delete(id);for(const socket of sockets.get(id)??[])socket.destroy();sockets.delete(id)}
-function revoke(user,except=''){for(const id of store.revoke(user.id,except))closeSession(id)}
+function revoke(user,except='',exceptDevice=''){for(const id of store.revoke(user.id,except,exceptDevice))closeSession(id)}
+const mobile=new MobileApi({store,runtime,origin,getCookie:upstreamCookie,attempts,dummyHash:config.dummyHash,revokeWeb:(user,exceptDevice)=>revoke(user,'',exceptDevice)})
 async function body(req){if(!(req.headers['content-type']??'').startsWith('application/json'))reject(415,'需要 JSON 请求');let size=0,chunks=[];for await(const c of req.iterator({destroyOnReturn:false})){size+=c.length;if(size>32768){req.resume();reject(413,'请求内容过大')}chunks.push(c)}try{const data=JSON.parse(Buffer.concat(chunks).toString());if(!data||typeof data!=='object'||Array.isArray(data))throw Error();return data}catch{reject(400,'请求内容无效')}}
 function requireAdmin(session){if(session.user.role!=='admin')reject(403,'此操作需要管理员权限')}
 function audit(event,session,subject){store.audit(event,session?.user.id,subject)}
@@ -80,8 +82,8 @@ async function account(req,res,url){
   const data=await body(req);if(typeof data.currentPassword!=='string'||!await verifyPassword(data.currentPassword,session.user.passwordHash))reject(400,'当前密码不正确');checkPassword(data.newPassword);const encoded=await hashPassword(data.newPassword);if(store.user(session.user.id).passwordHash!==session.user.passwordHash)reject(409,'账号已变更，请重新登录');store.db.prepare('UPDATE users SET passwordHash=?,forceChange=0 WHERE id=?').run(encoded,session.user.id);revoke(session.user,session.id);audit('password-changed',session,session.user.id);send(res,200,{ok:true});return
  }
  if(path==='/_account/api/storage'&&req.method==='GET'){send(res,200,{bytes:await runtime.storage(session.user)});return}
- if(path==='/_account/api/sessions'&&req.method==='GET'){send(res,200,{sessions:store.db.prepare('SELECT id,created,expires,agent,ip FROM sessions WHERE userId=? AND expires>? ORDER BY created DESC').all(session.user.id,Date.now()).map(s=>({...s,current:s.id===session.id}))});return}
- if(path==='/_account/api/sessions/revoke'&&req.method==='POST'){const data=await body(req);if(data.id==='others')revoke(session.user,session.id);else{const target=store.db.prepare('SELECT id FROM sessions WHERE id=? AND userId=?').get(data.id,session.user.id);if(!target)reject(404,'登录记录不存在');store.db.prepare('DELETE FROM sessions WHERE id=?').run(target.id);closeSession(target.id);if(target.id===session.id)clearCookie(res)}send(res,200,{ok:true});return}
+ if(path==='/_account/api/sessions'&&req.method==='GET'){const web=store.db.prepare('SELECT id,created,expires,agent,ip FROM sessions WHERE userId=? AND expires>? ORDER BY created DESC').all(session.user.id,Date.now()).map(s=>({...s,current:s.id===session.id}));const devices=mobile.sessions.devices(session.user.id).map(d=>({id:'mobile:'+d.id,created:d.created,expires:d.expires,agent:'Mobile App · '+d.name,ip:'',current:false}));send(res,200,{sessions:[...web,...devices]});return}
+ if(path==='/_account/api/sessions/revoke'&&req.method==='POST'){const data=await body(req);if(data.id==='others')revoke(session.user,session.id);else if(typeof data.id==='string'&&data.id.startsWith('mobile:')){const id=data.id.slice(7);if(!mobile.sessions.devices(session.user.id).some(d=>d.id===id))reject(404,'登录记录不存在');mobile.sessions.revoke(id)}else{const target=store.db.prepare('SELECT id FROM sessions WHERE id=? AND userId=?').get(data.id,session.user.id);if(!target)reject(404,'登录记录不存在');store.db.prepare('DELETE FROM sessions WHERE id=?').run(target.id);closeSession(target.id);if(target.id===session.id)clearCookie(res)}send(res,200,{ok:true});return}
  requireAdmin(session)
  if(path==='/_account/api/users'&&req.method==='GET'){send(res,200,{users:await Promise.all(store.users().map(async u=>({...publicUser(u),status:await runtime.status(u)})))});return}
  if(path==='/_account/api/users'&&req.method==='POST'){
@@ -125,6 +127,7 @@ const server=createServer((req,res)=>{
  Promise.resolve().then(async()=>{
   if(req.headers.host!==new URL(origin).host)reject(403,'访问地址不匹配')
   const url=new URL(req.url,origin)
+  if(url.pathname.startsWith('/_mobile/v1/'))return mobile.handle(req,res,url)
   if(url.pathname==='/_account'){redirect(res,'/_account/');return}
   if(url.pathname.startsWith('/_account/'))return account(req,res,url)
   const session=store.session(cookie(req.headers.cookie));if(!session){redirect(res,'/_account/login');return}
@@ -135,6 +138,7 @@ const server=createServer((req,res)=>{
 })
 server.on('upgrade',(req,socket,head)=>{
  Promise.resolve().then(async()=>{
+  if(req.headers.host===new URL(origin).host&&req.url.startsWith('/_mobile/v1/'))return mobile.upgrade(req,socket,head,new URL(req.url,origin))
   const session=store.session(cookie(req.headers.cookie))
   if(!session||session.user.forceChange||req.headers.host!==new URL(origin).host||req.headers.origin!==origin){socket.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n');return}
   const value=await upstreamCookie(session)
@@ -151,4 +155,4 @@ server.on('upgrade',(req,socket,head)=>{
 setInterval(()=>{const now=Date.now();for(const [id,entry] of cache)if(entry.expires<now)cache.delete(id);for(const id of sockets.keys())if(!store.db.prepare('SELECT id FROM sessions WHERE id=? AND expires>?').get(id,now))closeSession(id)},15000).unref()
 const port=Number(process.env.PORT??8090)
 server.listen(port,'0.0.0.0',()=>console.log('Account gateway ready on '+port))
-for(const signal of ['SIGINT','SIGTERM'])process.on(signal,()=>{server.close();for(const set of sockets.values())for(const socket of set)socket.destroy();setTimeout(()=>process.exit(0),2000).unref()})
+for(const signal of ['SIGINT','SIGTERM'])process.on(signal,()=>{mobile.close();server.close();for(const set of sockets.values())for(const socket of set)socket.destroy();setTimeout(()=>process.exit(0),2000).unref()})

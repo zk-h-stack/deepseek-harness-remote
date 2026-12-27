@@ -15,3 +15,5 @@
 !image/profile.json
 !image/pnpm-lock.yaml
 !image/remote.patch.yml
+!gateway/mobile/
+!gateway/mobile/*.mjs

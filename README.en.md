@@ -59,6 +59,12 @@ Solid arrows represent requests or data access; dashed arrows represent containe
 
 See [Architecture](./ARCHITECTURE.en.md) for component responsibilities, login flow, ports, and persistence boundaries. For an existing installation, follow [Operations](./OPERATIONS.en.md) instead of initializing it again.
 
+## Native mobile client (development preview)
+
+The repository now includes a native React Native / Expo client and device-token APIs at `/_mobile/v1`. The client provides connection, login, conversation, file, and account screens without embedding the website in a WebView. See the [mobile guide](./mobile/README.en.md) for setup and UI previews.
+
+The published `1.1.0` image does not include the new mobile API. Build the development gateway from current source. App development does not automatically modify existing deployments.
+
 ## 1. Prepare the server
 
 Install Docker Engine, Docker Compose v2, and a separate Caddy 2 instance on the same Linux server. Check them after connecting over SSH:

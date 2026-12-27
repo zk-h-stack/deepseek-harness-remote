@@ -13,7 +13,7 @@ if(!host||!process.env.BRIDGE_SECRET||!process.env.DOMAIN)throw Error('Gateway r
 const root=process.env.HOME+'/workspace';mkdirSync(root,{recursive:true,mode:0o700});process.umask(0o077)
 const env={...process.env};delete env.BRIDGE_SECRET;delete env.PASSWORD_HASH
 const cli=process.env.DSH_CLI??'/opt/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js'
-const child=spawn(process.execPath,[cli,'web','--patch','/opt/dsh/image/remote.patch.yml','--no-open','--host',host,'--port','3080','--trusted-host',process.env.DOMAIN,'--public-url','https://'+process.env.DOMAIN+'/'],{env,cwd:root,stdio:['ignore','pipe','pipe']})
+const child=spawn(process.execPath,[cli,'--profile','web','--patch','/opt/dsh/image/remote.patch.yml','--no-open','--host',host,'--port','3080','--trusted-host',process.env.DOMAIN,'--public-url','https://'+process.env.DOMAIN+'/'],{env,cwd:root,stdio:['ignore','pipe','pipe']})
 let launchToken
 for(const input of [child.stdout,child.stderr])createInterface({input}).on('line',line=>{
  const prefix='dsh web: https://'+process.env.DOMAIN+'/?token='
